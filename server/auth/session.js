@@ -2,7 +2,7 @@
 // um subdomínio comprometido não consegue sobrescrevê-lo. Validade deslizante: cada uso renova (ver sessions.expires_at).
 export const SESSION_COOKIE = '__Host-nb_session';
 export const SESSION_DAYS = 30;
-export const MAX_SESSIONS_PER_USER = 5; // a mais antiga cai (API.md, decisão 3)
+export const MAX_SESSIONS_PER_USER = 5; // a mais antiga cai (API.md, decisão 2)
 
 // Em desenvolvimento (http://localhost) o navegador recusa cookie Secure e o prefixo __Host-: sem HTTPS, usa um nome comum.
 export function sessionCookieName(secure = process.env.NODE_ENV === 'production') {

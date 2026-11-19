@@ -1,4 +1,4 @@
-// Textos dos e-mails (aprovados em API.md, decisão 4): HTML simples com botão e link por extenso, mais versão em texto puro,
+// Textos dos e-mails (aprovados em API.md, decisão 3): HTML simples com botão e link por extenso, mais versão em texto puro,
 // sem imagens remotas. O nome vem do usuário, então é escapado no HTML.
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -32,7 +32,7 @@ export function verificationEmail({ firstName, token, resend = false, year = new
   return { subject, html: layout({ greeting, intro, button: 'Confirmar meu e-mail', link, outro: `O link vale por 24 horas. ${outro}`, year }), text };
 }
 
-// Recuperação de senha (1 h). Mesmo molde do e-mail de confirmação; o texto vem do API.md (decisão 4).
+// Recuperação de senha (1 h). Mesmo molde do e-mail de confirmação; o texto vem do API.md (decisão 3).
 export function resetPasswordEmail({ firstName, token, year = new Date().getFullYear() }) {
   const link = `${appUrl()}/redefinir-senha?token=${encodeURIComponent(token)}`;
   const greeting = `Olá, ${esc(firstName)}!`;

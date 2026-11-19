@@ -57,7 +57,7 @@ export async function register(input, { db = defaultPool, send = sendEmail } = {
   return { id: user.id };
 }
 
-// Abre uma sessão e devolve o token do cookie. A sexta sessão mais nova derruba a mais antiga (API.md, decisão 3).
+// Abre uma sessão e devolve o token do cookie. A sexta sessão mais nova derruba a mais antiga (API.md, decisão 2).
 export async function createSession(userId, deviceLabel = null, db = defaultPool) {
   const { token, hash } = newToken();
   await db.query(

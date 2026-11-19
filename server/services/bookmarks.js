@@ -1,7 +1,7 @@
 // Marcações de versículos (uma por versículo e por usuário, vale nas duas traduções). SQL e regra ficam aqui; a rota só lê o pedido.
 import pool from '../db.js';
 
-export const MAX_BOOKMARKS = 1000; // API.md, decisão 3
+export const MAX_BOOKMARKS = 1000; // API.md, decisão 2
 
 export class BookmarkError extends Error {
   constructor(status, code, message) {
