@@ -28,7 +28,8 @@ verdade** (Manual Deploy → Deploy latest commit); "Restart service" não relê
 2. Papéis: `node server/scripts/create-role.mjs nb_app DATABASE_URL_APP`, idem `nb_backup DATABASE_URL_BACKUP` e `nb_maint DATABASE_URL_MAINT`.
    Cada um nasce sem permissão; as migrações dão o mínimo.
 3. `node server/scripts/migrate.mjs` (ensaio) e depois `--apply`.
-4. Branches de teste: sempre com validade (`expires_at`); elas herdam as senhas da produção, então apague-as ao terminar.
+4. Branches de teste: sempre com validade (`expires_at`); elas herdam as senhas da produção, então apague-as ao terminar. **Exceção:** a `testes-fase4-conta`
+   é a branch permanente de testes do projeto (`DATABASE_URL_TEST`), sem validade de propósito; a Neon pode arquivá-la quando ela fica parada.
 
 ## Backup (R2)
 Bucket privado `nossabiblia-backups` (Standard), **sem** acesso público (`r2.dev` desligado) e sem domínio, regra de retenção de **90 dias**, token

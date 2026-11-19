@@ -236,7 +236,7 @@ A busca exata exige texto limpo. Os arquivos de origem da NVT trouxeram **hífen
 #### Banco em produção
 
 - **Serviço:** [Neon](https://neon.tech) — PostgreSQL serverless gerenciado.
-- **Plano:** gratuito (0,5 GB de armazenamento).
+- **Plano:** gratuito (1 GB de armazenamento por projeto, até 20 GB somando todos os projetos da conta).
 - **Capacidade:** suficiente para o texto completo das duas traduções (~6 MB de texto + índices ~15 MB) e os dados dos usuários de um grupo pequeno (família e amigos).
 - **Limitação:** o banco suspende após 5 minutos de inatividade no plano gratuito, causando um cold start de 1–3 segundos na primeira requisição após inatividade.
 - **Mitigação:** o servidor tem um ping opcional (`server/keepalive.js`: `SELECT 1` a cada 4 minutos, das 6h às 23h no horário de São Paulo), mas ele vem **desligado** (`KEEPALIVE=on` o liga), porque gastaria cerca de 128 das 100 CU-horas mensais gratuitas. Em vez dele, a API guarda a leitura em memória (livros, capítulos e buscas já feitas) e só consulta o banco quando precisa.
@@ -247,7 +247,7 @@ A busca exata exige texto limpo. Os arquivos de origem da NVT trouxeram **hífen
 |---|---|---|
 | Frontend | Cloudflare (Worker com arquivos estáticos, `client/wrangler.jsonc`) | Gratuito; deploy a cada push no `main` |
 | Backend | Render, plano gratuito (`nossabiblia-api`, Ohio) | Gratuito; dormiria após 15 minutos sem uso (a primeira requisição levaria ~50 s), então um Worker agendado da Cloudflare chama o `/healthz` a cada 10 minutos (~744 das 750 horas gratuitas do mês) |
-| Banco de dados | Neon | Gratuito: 0,5 GB e 100 CU-horas por mês (por isso o keep-alive vem desligado e a API guarda a leitura em memória) |
+| Banco de dados | Neon | Gratuito: 1 GB por projeto e 100 CU-horas por mês (por isso o keep-alive vem desligado e a API guarda a leitura em memória) |
 | Backup | GitHub Actions + Cloudflare R2 | Gratuito; retenção de 90 dias; criptografado (AES-256-GCM) antes de sair, com a chave `BACKUP_ENCRYPTION_KEY` |
 | E-mails | Resend | 3.000 por mês e 100 por dia, grátis |
 
@@ -268,7 +268,7 @@ A decisão original previa a Railway para a API; o plano dela deixou de ser grat
    - `GET /health`: Monitoramento de status da API e banco de dados.
    - `GET /api/books`: Retorna os 66 livros da Bíblia na ordem canônica (divididos em AT e NT).
    - `GET /api/books/:book/chapters/:chapter?translation=NAA`: Leitura completa de capítulos em NAA ou NVT.
-   - `GET /api/search?q=palavra&translation=NAA&testament=AT&book_id=19&limit=50&offset=0`: Busca exata (itens 9 a 12). O índice GIN acha os versículos candidatos e uma conferência no texto confirma a palavra e conta as ocorrências. Responde `total_occurrences`, `total_verses`, `has_more` e, por versículo, `occurrences` e `matches` (posições para o destaque). `testament` e `book_id` recortam o resultado (item 16). Parâmetros inválidos dão 400: tradução, testamento, `book_id` e também parâmetros repetidos (`?translation=NAA&translation=NVT`). `limit` vai de 1 a 200 e `offset` tem teto de 100.000 (a Bíblia tem 31 mil versículos; um número gigante estourava o inteiro do banco e dava erro 500). Além do fim da lista, a resposta vem com a lista e os totais zerados.
+   - `GET /api/search?q=palavra&translation=NAA&testament=AT&book_id=19&limit=50&offset=0`: Busca exata (itens 9 a 12). O índice GIN acha os versículos candidatos e uma conferência no texto confirma a palavra e conta as ocorrências. Responde `total_occurrences`, `total_verses`, `has_more` e, por versículo, `occurrences` e `matches` (posições para o destaque). `testament` e `book_id` recortam o resultado (item 12). Parâmetros inválidos dão 400: tradução, testamento, `book_id` e também parâmetros repetidos (`?translation=NAA&translation=NVT`). `limit` vai de 1 a 200 e `offset` tem teto de 100.000 (a Bíblia tem 31 mil versículos; um número gigante estourava o inteiro do banco e dava erro 500). Além do fim da lista, a resposta vem com a lista e os totais zerados.
 9. ✅ Frontend SPA (Vite + React 19 + CSS puro com tokens + Lucide Icons) estruturado, compilado e rodando:
    - Home em tela dividida: manifesto, benefícios e o livro aberto de Gênesis 1 em NAA/NVT, embutido no código (aparece sem esperar a API).
    - Leitor em cartão vertical com rotas por URL (`/ler/joao/3?t=NVT&v=16-18`), três tamanhos de letra, seletor de livro e capítulo, navegação por setas e gestos, posição lembrada, tema claro e escuro (ver "Interface do leitor").

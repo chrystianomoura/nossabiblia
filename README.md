@@ -481,6 +481,7 @@ Sem `DATABASE_URL_APP` o servidor usa essa conexão e avisa; em produção ela �
 | `EMAIL_DAILY_CAP` | servidor | Teto de cadastros por 24 h (padrão 80; o plano grátis do Resend dá 100 e-mails por dia) |
 | `REGISTER_RATE_MAX` / `LOGIN_RATE_MAX` / `VERIFY_RATE_MAX` / `RESEND_RATE_MAX` / `FORGOT_RATE_MAX` / `RESET_RATE_MAX` | servidor | Limites por IP das rotas da conta (padrões 10 por hora, 10 por 15 min, 20 por hora, 10 por hora, 5 por hora, 10 por hora) |
 | `MARKS_RATE_MAX` | servidor | Marcações (PUT e DELETE) por minuto por IP (padrão 120) |
+| `PROGRESS_RATE_MAX` | servidor | Avisos de leitura do dia (`POST /api/progress/today`) por minuto por IP (padrão 60) |
 | `DELETE_RATE_MAX` | servidor | Exclusões de conta por hora por IP (padrão 10) |
 | `POSITION_RATE_MAX` | servidor | Envios da posição de leitura por minuto por IP (padrão 60) |
 | `PWNED_CHECK` | servidor | `on`/`off` da checagem de senha vazada (padrão: ligada em produção) |
