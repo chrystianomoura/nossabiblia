@@ -10,7 +10,7 @@
     "pg": "^8.23.1"
   },
   "name": "nossabiblia",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
