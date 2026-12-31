@@ -44,12 +44,34 @@ export async function authRequest(method, path, body) {
 }
 
 let loaded = false;
+// "Sair" que não chegou ao servidor (sem rede) fica pendente e é refeito: senão a sessão continuaria válida neste navegador.
+const PENDING_LOGOUT = 'nb-logout';
+async function flushLogout() {
+  if (readStorage(PENDING_LOGOUT) !== '1') return;
+  const r = await authRequest('POST', '/api/auth/logout');
+  if (r.ok) removeStorage(PENDING_LOGOUT);
+}
+window.addEventListener('online', flushLogout);
+
+// O que o navegador guarda sobre a pessoa: sai junto com a sessão, para a próxima conta neste aparelho não herdar.
+function forgetPerson() {
+  removeStorage('nb-last-read');
+  removeStorage('nb-progress-day');
+}
+
+// A sessão acabou sem a pessoa clicar em "Sair" (venceu ou foi encerrada em outro lugar).
+function expired() {
+  forgetPerson();
+  setUser(null);
+}
+
 export async function loadSession() {
+  await flushLogout();
   if (loaded || state.status !== 'loading') return;
   loaded = true;
   const r = await authRequest('GET', '/api/me');
   if (r.ok) setUser(r.data);
-  else if (r.status === 401) setUser(null);
+  else if (r.status === 401) expired();
   else set({ status: 'out', user: null }); // API fora do ar: segue como visitante, sem apagar a lembrança
 }
 
@@ -57,12 +79,16 @@ export async function loadSession() {
 export async function refreshSession() {
   const r = await authRequest('GET', '/api/me');
   if (r.ok) setUser(r.data);
-  else if (r.status === 401) setUser(null);
+  else if (r.status === 401 && state.status === 'in') expired();
 }
 
 export async function login(email, password) {
+  await flushLogout();
   const r = await authRequest('POST', '/api/auth/login', { email, password });
-  if (r.ok) setUser(r.data);
+  if (r.ok) {
+    removeStorage(PENDING_LOGOUT);
+    setUser(r.data);
+  }
   return r;
 }
 
@@ -75,7 +101,10 @@ const verifying = new Map();
 export function verifyEmail(token) {
   if (!verifying.has(token)) {
     verifying.set(token, authRequest('POST', '/api/auth/verify', { token }).then((r) => {
-      if (r.ok) setUser(r.data);
+      if (r.ok) {
+        removeStorage(PENDING_LOGOUT);
+        setUser(r.data);
+      }
       return r;
     }));
   }
@@ -99,9 +128,10 @@ export function resendVerification() {
 }
 
 export async function logout() {
-  removeStorage('nb-last-read'); // a posição guardada é de quem estava aqui: a próxima pessoa neste navegador não herda o lugar dela
+  forgetPerson();
   setUser(null);
-  await authRequest('POST', '/api/auth/logout');
+  writeStorage(PENDING_LOGOUT, '1');
+  await flushLogout();
 }
 
 // Excluir a conta (regras 28 e 29): senha da própria conta. Dando certo, o servidor já apagou tudo e o cookie; aqui sai a sessão e o que o
@@ -110,8 +140,7 @@ export async function deleteAccount(password) {
   const r = await authRequest('DELETE', '/api/me', { password });
   if (r.ok) {
     setUser(null);
-    removeStorage('nb-last-read');
-    removeStorage('nb-progress-day');
+    forgetPerson();
   }
   return r;
 }
