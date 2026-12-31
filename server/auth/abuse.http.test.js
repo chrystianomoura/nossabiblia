@@ -246,9 +246,9 @@ describe('limites de tentativa', opts, () => {
       const email = `${uniq('rot')}@${EMAIL_DOMAIN}`;
       await seedUser(email);
       const codes = [];
-      for (let i = 0; i < 14; i++) codes.push((await http.post('/api/auth/login', { email, password: `errada-${i}-xxxxx` }, { headers: { 'X-Forwarded-For': `198.51.100.${i + 1}` } })).status);
-      assert.deepEqual(codes.slice(0, 10), Array(10).fill(401), `códigos: ${codes}`);
-      assert.ok(codes.slice(10).every((c) => c === 429), `depois da 10ª tentativa tudo deve ser 429: ${codes}`);
+      for (let i = 0; i < 34; i++) codes.push((await http.post('/api/auth/login', { email, password: `errada-${i}-xxxxx` }, { headers: { 'X-Forwarded-For': `198.51.100.${i + 1}` } })).status);
+      assert.deepEqual(codes.slice(0, 30), Array(30).fill(401), `códigos: ${codes}`);
+      assert.ok(codes.slice(30).every((c) => c === 429), `depois da 30ª tentativa tudo deve ser 429: ${codes}`);
     } finally { await srv.stop(); }
   });
 
@@ -559,7 +559,8 @@ describe('dependências fora do ar', opts, () => {
 // ------------------------------------------------------------------------------------------------------------------------------
 describe('teto diário de cadastros (cota de e-mail)', opts, () => {
   test('ao chegar no teto o cadastro responde 503 amigável, sem criar conta e sem enviar e-mail; abaixo dele segue normal', async () => {
-    const atual = Number((await db.query(`SELECT count(*) AS c FROM users WHERE created_at > NOW() - interval '24 hours'`)).rows[0].c);
+    const atual = Number((await db.query(`SELECT count(*) FILTER (WHERE verification_sent_at > NOW() - interval '24 hours')
+      + count(*) FILTER (WHERE reset_password_expires_at > NOW() - interval '23 hours') AS c FROM users`)).rows[0].c);
     const srv = await startServer(fake, { REGISTER_RATE_MAX: '1000', EMAIL_DAILY_CAP: String(atual + 3) });
     try {
       fake.clear();

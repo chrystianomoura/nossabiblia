@@ -15,6 +15,17 @@ const RESEND_COOLDOWN_HOURS = 12; // regra 24: o 1º reenvio é imediato; depois
 // para todo mundo. Conta os cadastros no banco (sobrevive a reinício da API) e deixa folga para os reenvios.
 const DAILY_CAP = () => Number(process.env.EMAIL_DAILY_CAP || 80);
 
+// E-mails das últimas 24 h, pelo último envio de cada conta (cadastro/reenvio e recuperação): conta aproximada, sem tabela nova.
+async function emailsToday(db) {
+  const r = await db.query(
+    `SELECT (count(*) FILTER (WHERE verification_sent_at > NOW() - interval '24 hours')
+           + count(*) FILTER (WHERE reset_password_expires_at > NOW() + make_interval(mins => $1::int) - interval '24 hours'))::int AS n
+       FROM users`,
+    [RESET_MINUTES],
+  );
+  return r.rows[0].n;
+}
+
 export class AccountError extends Error {
   constructor(status, code, message, extra = {}) {
     super(message);
@@ -28,8 +39,7 @@ export async function register(input, { db = defaultPool, send = sendEmail } = {
   const blocked = await db.query('SELECT 1 FROM email_blocks WHERE email_hash = $1 AND blocked_until > NOW()', [emailBlockHash(email)]);
   if (blocked.rowCount) throw new AccountError(403, 'email_bloqueado', 'Este e-mail não pode ser usado agora. Tente novamente mais tarde.');
 
-  const recent = await db.query(`SELECT count(*)::int AS n FROM users WHERE created_at > NOW() - interval '24 hours'`);
-  if (recent.rows[0].n >= DAILY_CAP()) {
+  if ((await emailsToday(db)) >= DAILY_CAP()) {
     throw new AccountError(503, 'limite_diario', 'Estamos com muitos cadastros hoje. Tente de novo amanhã.');
   }
 
@@ -160,6 +170,9 @@ export async function deleteAccount(user, password, { db = defaultPool } = {}) {
 // envio falhar, o estado anterior (link, data e contagem) é restaurado: quem não recebeu nada não perde o link antigo nem gasta o
 // reenvio. A data anterior volta como TEXTO: um Date do JavaScript perde os microssegundos.
 export async function resendVerification(userId, { db = defaultPool, send = sendEmail } = {}) {
+  if ((await emailsToday(db)) >= DAILY_CAP()) {
+    throw new AccountError(503, 'limite_diario', 'O limite de e-mails de hoje foi atingido. Tente de novo amanhã.');
+  }
   const { token, hash } = newToken();
   const r = await db.query(
     `WITH old AS (SELECT id, verification_token_hash AS old_hash, verification_sent_at AS old_sent, verification_resends AS old_resends
@@ -203,6 +216,8 @@ export async function resendVerification(userId, { db = defaultPool, send = send
 // nem a resposta nem o tempo revelam o cadastro. O e-mail sai em segundo plano (`background`) pelo mesmo motivo: enviar leva centenas de ms
 // e só acontece para quem tem conta. Uma conta recebe no máximo um e-mail a cada 15 min, mesmo que o link anterior ainda valha.
 export async function requestPasswordReset(email, { db = defaultPool, send = sendEmail, onError = () => {} } = {}) {
+  // No teto do dia não envia; a resposta da rota é a mesma de sempre (não revela se a conta existe).
+  if ((await emailsToday(db)) >= DAILY_CAP()) return { sent: false, background: Promise.resolve() };
   const { token, hash } = newToken();
   const r = await db.query(
     `UPDATE users SET reset_password_token_hash = $2, reset_password_expires_at = NOW() + make_interval(mins => $3::int)

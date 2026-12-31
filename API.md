@@ -86,7 +86,7 @@ Erros: `401 sem_sessao`, `403 conta_nao_verificada`, `429` (limite). Apagar a co
 3. **Textos dos e-mails** (remetente `Nossa Bíblia <nao-responda@nossabiblia.party>`; HTML simples com botão e link por extenso,
    mais versão em texto puro; sem imagens remotas; "você", assinatura "Nossa Bíblia"). Uso único em todos os links.
    - Confirmação (24 h): assunto "Confirme seu e-mail na Nossa Bíblia"; "Olá, {nome}! Para ativar sua conta na Nossa Bíblia, confirme
-     seu e-mail" + botão "Confirmar meu e-mail"; "Se você não criou uma conta, ignore este e-mail."
+     seu e-mail" + botão "Confirmar meu e-mail"; "Se você não criou esta conta, não clique no botão: quem fez o cadastro escolheu a senha. Ignore este e-mail."
    - Reenvio (24 h, o link anterior deixa de valer): assunto "Seu novo link de confirmação – Nossa Bíblia"; botão "Confirmar meu
      e-mail"; "Se você não pediu este e-mail, ignore-o."
    - Recuperação de senha (1 h): assunto "Redefinir sua senha – Nossa Bíblia"; "Recebemos um pedido para redefinir a senha da sua
@@ -102,7 +102,7 @@ responde `429` (ou `503` no teto diário) no formato da API: `{ "error": "<texto
 |---|---|---|
 | Cadastro por IP | 10 por hora (`REGISTER_RATE_MAX`) | Cabe uma igreja, escola ou família no mesmo Wi-Fi; contra robô quem trabalha é o Turnstile |
 | Login por IP | 10 por 15 min (`LOGIN_RATE_MAX`) | |
-| Login por e-mail | 10 por 15 min | **Decisão:** depois de 10 erros, nem a senha certa entra até a janela passar. Protege contra força bruta, ao custo de quem não é o dono da conta poder travar a vítima por 15 min. Revisitar se virar problema |
+| Login por e-mail | 30 por 15 min | **Decisão:** depois de 30 erros (um só endereço para nos 10 por IP), nem a senha certa entra até a janela passar. Protege contra força bruta, ao custo de quem não é o dono da conta poder travar a vítima por 15 min. Revisitar se virar problema |
 | "Esqueci minha senha" por IP | 5 por hora (`FORGOT_RATE_MAX`) | Mais Turnstile e 1 e-mail por conta a cada 15 min |
 | Redefinir senha por IP | 10 por hora (`RESET_RATE_MAX`) | |
 | Marcações por IP | 120 por minuto (`MARKS_RATE_MAX`) | PUT e DELETE; o limite de 1.000 por usuário vem do banco |
@@ -110,7 +110,7 @@ responde `429` (ou `503` no teto diário) no formato da API: `{ "error": "<texto
 | Posição de leitura por IP | 60 por minuto (`POSITION_RATE_MAX`) | O leitor envia ao abrir um capítulo e ao parar de rolar, no máximo uma vez por segundo |
 | Reenvio por IP | 10 por hora (`RESEND_RATE_MAX`) | Além da regra por conta (1º imediato, depois 12 h) |
 | Confirmação por IP | 20 por hora (`VERIFY_RATE_MAX`) | O token tem 256 bits, então chutar não funciona; o limite só poupa o servidor |
-| Teto diário de cadastros | 80 por 24 h (`EMAIL_DAILY_CAP`), `503 limite_diario` | Cada cadastro gasta 1 e-mail e o plano grátis do Resend dá 100 por dia; a folga é para os reenvios. Conta no banco: sobrevive a reinício |
+| Teto diário de e-mails | 80 por 24 h (`EMAIL_DAILY_CAP`), `503 limite_diario` no cadastro e no reenvio; no "esqueci" só não envia | O plano grátis do Resend dá 100 por dia. Conta aproximada no banco (último envio de cada conta): sobrevive a reinício |
 | Tamanho do corpo | 16 KB nas rotas da conta | O padrão do Fastify seria 1 MB |
 | Senha | 8 a 128 caracteres, não só espaços; recusada se estiver em vazamentos (Pwned Passwords, só os 5 primeiros caracteres do SHA-1 saem do servidor) | A checagem liga em produção (`PWNED_CHECK=on\|off`); se o serviço cair ou passar de 2 s, a senha passa (falha aberta) |
 | Nome e sobrenome | 1 a 100 caracteres; sem caracteres de controle, quebra de linha nem inversão de texto; não só números | O NUL derrubava o INSERT. A tela limita a digitação (`maxlength`) nos mesmos números |

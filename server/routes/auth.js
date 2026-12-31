@@ -67,9 +67,9 @@ export default async function authRoutes(fastify) {
     }
   });
 
-  // Login: 10 tentativas por IP por 15 min (plugin) e 10 por e-mail por 15 min (contador próprio); acerto zera o do e-mail.
+  // Login: 10 tentativas por IP por 15 min (plugin) e 30 por e-mail por 15 min (contador próprio; um só endereço não trava a conta alheia); acerto zera o do e-mail.
   const loginLimit = { rateLimit: { max: Number(process.env.LOGIN_RATE_MAX || 10), timeWindow: '15 minutes' } };
-  const emailAttempts = createAttemptLimiter({ max: 10, windowMs: 15 * 60 * 1000 });
+  const emailAttempts = createAttemptLimiter({ max: 30, windowMs: 15 * 60 * 1000 });
 
   fastify.post('/auth/login', { config: loginLimit, bodyLimit: BODY_LIMIT }, async (request, reply) => {
     const email = normalizeEmail(request.body?.email);

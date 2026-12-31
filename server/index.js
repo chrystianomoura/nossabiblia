@@ -77,9 +77,14 @@ if (process.env.DEBUG_PROXY === 'on') {
 fastify.get('/healthz', { config: { rateLimit: false } }, async () => ({ status: 'ok' }));
 
 // Verificação completa (consulta o banco): para conferir à mão. Não devolve o erro do banco (só vai para o registro do servidor)
-fastify.get('/health', async (request) => {
+// Limite baixo e resposta do banco reaproveitada por 1 min: é pública, e sem isso qualquer um manteria a Neon acordada de graça.
+let healthCheckedAt = 0;
+fastify.get('/health', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request) => {
   try {
-    await pool.query('SELECT 1;');
+    if (Date.now() - healthCheckedAt > 60_000) {
+      await pool.query('SELECT 1;');
+      healthCheckedAt = Date.now();
+    }
     return { status: 'healthy', database: 'connected', timestamp: new Date().toISOString() };
   } catch (err) {
     request.log.error(err);

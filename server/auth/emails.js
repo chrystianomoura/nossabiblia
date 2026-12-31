@@ -26,7 +26,7 @@ export function verificationEmail({ firstName, token, resend = false, year = new
   const intro = resend
     ? 'Aqui está o seu novo link para confirmar o e-mail. O link anterior deixou de valer.'
     : 'Para ativar sua conta na Nossa Bíblia, confirme seu e-mail.';
-  const outro = resend ? 'Se você não pediu este e-mail, ignore-o.' : 'Se você não criou uma conta, ignore este e-mail.';
+  const outro = resend ? 'Se você não pediu este e-mail, ignore-o.' : 'Se você não criou esta conta, não clique no botão: quem fez o cadastro escolheu a senha. Ignore este e-mail.';
   const subject = resend ? 'Seu novo link de confirmação – Nossa Bíblia' : 'Confirme seu e-mail na Nossa Bíblia';
   const text = `Olá, ${firstName}!\n\n${intro}\n\nConfirmar meu e-mail: ${link}\n\nO link vale por 24 horas.\n${outro}\n\n© ${year} Nossa Bíblia`;
   return { subject, html: layout({ greeting, intro, button: 'Confirmar meu e-mail', link, outro: `O link vale por 24 horas. ${outro}`, year }), text };
