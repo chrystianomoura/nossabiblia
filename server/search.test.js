@@ -138,3 +138,9 @@ test('número: os termos do índice ignoram palavras com número (o índice toke
   assert.equal(candidateTerms(words('com 3.700 homens')), 'com & homens');
   assert.equal(candidateTerms(words('disse-lhe 22,5')), 'disse & lhe');
 });
+
+test('palavra que o unaccent transformaria em pontuação não vai para o índice', () => {
+  assert.equal(candidateTerms(parseQuery('\u02BC').words), '');
+  assert.equal(candidateTerms(parseQuery('deus \u02BC').words), 'deus');
+  assert.equal(candidateTerms(parseQuery('órfã benção').words), 'órfã & benção');
+});

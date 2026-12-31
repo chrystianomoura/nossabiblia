@@ -47,10 +47,11 @@ export function parseQuery(raw) {
 // Serve só para achar candidatos; quem decide o resultado é o padrão abaixo. Palavras com número ficam de
 // fora: o índice do PostgreSQL tokeniza números do seu jeito ("3.700" vira um termo só, "3,700" talvez dois),
 // e um candidato perdido aqui seria um versículo que a busca nunca acharia. Sem nenhum termo (busca só de
-// números), a rota confere todos os versículos da tradução.
+// números), a rota confere todos os versículos da tradução. Também ficam de fora as palavras com letras de fora do alfabeto
+// latino comum: o unaccent pode transformá-las em pontuação (U+02BC vira aspa), o que quebrava o to_tsquery (erro 500).
 export function candidateTerms(words) {
   const terms = new Set(
-    words.filter((w) => !/\p{N}/u.test(w.text)).flatMap((w) => w.text.split('-')).filter(Boolean)
+    words.filter((w) => /^[a-zß-öø-ÿ-]+$/.test(w.text)).flatMap((w) => w.text.split('-')).filter(Boolean)
   );
   return [...terms].join(' & ');
 }
