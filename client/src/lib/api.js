@@ -22,9 +22,18 @@ function setWaking(next) {
   listeners.forEach((listener) => listener());
 }
 
+// Teto de espera: sem ele, uma rede travada deixaria "Entrando…" girando para sempre. Folga sobre os ~50 s de acordar a API.
+const TIMEOUT_MS = 90000;
+
 export function trackedFetch(url, init) {
+  const controller = new AbortController();
+  const outer = init?.signal; // quem chamou também pode cancelar (a busca)
+  if (outer?.aborted) controller.abort(outer.reason);
+  outer?.addEventListener('abort', () => controller.abort(outer.reason), { once: true });
+  const limit = window.setTimeout(() => controller.abort(new DOMException('Tempo esgotado', 'TimeoutError')), TIMEOUT_MS);
   if (inflight++ === 0) timer = window.setTimeout(() => setWaking(true), WAKING_AFTER_MS);
-  return fetch(url, init).finally(() => {
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => {
+    window.clearTimeout(limit);
     if (--inflight === 0) {
       window.clearTimeout(timer);
       setWaking(false);

@@ -38,7 +38,7 @@ export default function ReadingView({ route, books, booksError, theme, onToggleT
 
   const [fontSize, setFontSize] = useState(loadFontSize);
   const chapterUrl = bookId ? apiUrl(`/api/books/${bookId}/chapters/${chapter}?translation=${translation}`) : null;
-  const { data, error, slow, retry, stale } = useJson(chapterUrl);
+  const { data, error, notFound, slow, retry, stale } = useJson(chapterUrl);
   const touchStart = useRef(null);
 
   useEffect(() => {
@@ -163,9 +163,11 @@ export default function ReadingView({ route, books, booksError, theme, onToggleT
       return (
         <div className="read-status" role="alert">
           <p>{error}</p>
-          <button type="button" className="pill-btn" onClick={retry}>
-            Tentar de novo
-          </button>
+          {!notFound && (
+            <button type="button" className="pill-btn" onClick={retry}>
+              Tentar de novo
+            </button>
+          )}
         </div>
       );
     }

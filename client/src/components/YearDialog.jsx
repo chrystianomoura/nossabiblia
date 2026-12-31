@@ -84,18 +84,35 @@ export default function YearDialog({ onClose }) {
     return () => { alive = false; };
   }, [attempt]);
 
+  const dialogRef = useRef(null);
+  const closeFn = useRef(onClose);
+  useEffect(() => { closeFn.current = onClose; }, [onClose]);
+
+  // Só na abertura e no fechamento: o `onClose` muda a cada renderização de quem chama e não pode roubar o foco.
   useEffect(() => {
     closeRef.current?.focus();
     const back = opener.current;
-    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event) => {
+      if (event.key === 'Escape') closeFn.current();
+      if (event.key !== 'Tab') return;
+      // o Tab fica dentro da janela
+      const items = [...(dialogRef.current?.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]') ?? [])];
+      if (!items.length) return;
+      const last = items.length - 1;
+      const at = items.indexOf(document.activeElement);
+      if (at === -1 || (event.shiftKey && at === 0) || (!event.shiftKey && at === last)) {
+        event.preventDefault();
+        items[event.shiftKey ? last : 0].focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); back?.focus?.(); };
-  }, [onClose]);
+  }, []);
 
   const { status, data } = state;
   return (
     <div className="yd-dim" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="yd" role="dialog" aria-modal="true" aria-labelledby="yd-title">
+      <div className="yd" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="yd-title">
         <div className="yd-head">
           <h2 id="yd-title">Seu ano de leitura</h2>
           <button type="button" className="yd-x" ref={closeRef} onClick={onClose} aria-label="Fechar"><X size={16} aria-hidden="true" /></button>

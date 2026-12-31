@@ -16,9 +16,12 @@ function fetchJson(url) {
     const request = trackedFetch(url)
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.error || 'Não foi possível carregar.');
+        if (!res.ok) throw Object.assign(new Error(body.error || 'Não foi possível carregar.'), { status: res.status });
         cache.set(url, body);
         return body;
+      })
+      .catch((err) => {
+        throw err.name === 'TimeoutError' ? new Error('Não foi possível carregar.') : err;
       })
       .finally(() => inflight.delete(url));
     inflight.set(url, request);
@@ -58,7 +61,7 @@ export function useJson(url) {
 
     fetchJson(url)
       .then((body) => active && setResult({ url, attempt, data: body }))
-      .catch((err) => active && setResult({ url, attempt, error: err.message }));
+      .catch((err) => active && setResult({ url, attempt, error: err.message, status: err.status }));
 
     return () => { active = false; };
   }, [url, attempt]);
@@ -72,6 +75,7 @@ export function useJson(url) {
   return {
     data,
     error,
+    notFound: error !== undefined && (result.status === 400 || result.status === 404), // repetir não muda a resposta
     loading,
     stale: data === undefined ? lastData : undefined, // o dado anterior, enquanto o novo carrega
     slow: loading && slowKey === key,

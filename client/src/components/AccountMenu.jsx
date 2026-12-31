@@ -21,7 +21,16 @@ export default function AccountMenu() {
       if (event.key === 'Escape') {
         setOpen(false);
         buttonRef.current?.focus();
+        return;
       }
+      // Setas, Home e End andam pelos itens do menu; o Tab fecha.
+      if (event.key === 'Tab') { setOpen(false); return; }
+      const items = [...(rootRef.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+      const at = items.indexOf(document.activeElement);
+      const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+      if (next === undefined || !items.length) return;
+      event.preventDefault();
+      items[(next + items.length) % items.length].focus();
     }
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
