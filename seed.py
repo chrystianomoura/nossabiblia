@@ -69,10 +69,15 @@ def main():
     cur = conn.cursor()
 
     print("1. Executando schema.sql (criando tabelas, tipos e índices GIN)...")
-    with open(schema_path, "r", encoding="utf-8") as f:
-        cur.execute(f.read())
-    conn.commit()
-    print("   Tabelas e índices criados com sucesso!")
+    # Banco já migrado: rodar o schema.sql de novo recriaria tabelas que as migrações apagaram.
+    cur.execute("SELECT to_regclass('public.schema_migrations') IS NOT NULL")
+    if cur.fetchone()[0]:
+        print("   Banco já migrado: schema.sql pulado.")
+    else:
+        with open(schema_path, "r", encoding="utf-8") as f:
+            cur.execute(f.read())
+        conn.commit()
+        print("   Tabelas e índices criados com sucesso!")
 
     print("2. Carregando livros e versículos...")
     with open(naa_path, "r", encoding="utf-8") as f:

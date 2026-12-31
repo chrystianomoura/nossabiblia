@@ -506,6 +506,9 @@ cd client && npm install && cd ..
 # Carga automatizada via script Python
 python3 seed.py --url "$DATABASE_URL"
 
+# Banco novo: crie os papéis (server/scripts/create-role.mjs) e aplique as migrações (sem --apply é só ensaio)
+node server/scripts/migrate.mjs --apply
+
 # Depois de qualquer carga, limpe os textos (hífen invisível e acento desmontado)
 npm run clean:text -- --apply
 ```

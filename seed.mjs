@@ -14,9 +14,9 @@ function getDbUrl() {
     let pooled = null;
     for (const line of lines) {
       if (line.startsWith("DATABASE_URL_UNPOOLED=")) {
-        unpooled = line.split("=", 2)[1].replace(/["']/g, "").trim();
+        unpooled = line.slice(line.indexOf("=") + 1).replace(/["']/g, "").trim();
       } else if (line.startsWith("DATABASE_URL=")) {
-        pooled = line.split("=", 2)[1].replace(/["']/g, "").trim();
+        pooled = line.slice(line.indexOf("=") + 1).replace(/["']/g, "").trim();
       }
     }
     if (unpooled) return unpooled;
@@ -30,7 +30,7 @@ async function runSeed() {
   console.log("Conectando ao PostgreSQL no Neon...");
   const client = new Client({
     connectionString: dbUrl,
-    ssl: { rejectUnauthorized: false }
+    ssl: true
   });
 
   await client.connect();
@@ -38,9 +38,14 @@ async function runSeed() {
 
   // 1. Executar schema.sql
   console.log("1. Executando schema.sql (criando tabelas, constraints e índices GIN)...");
-  const schemaSql = fs.readFileSync("schema.sql", "utf-8");
-  await client.query(schemaSql);
-  console.log("   Schema criado com sucesso!");
+  // Banco já migrado: rodar o schema.sql de novo recriaria tabelas que as migrações apagaram.
+  const migrated = (await client.query("SELECT to_regclass('public.schema_migrations') IS NOT NULL AS sim")).rows[0].sim;
+  if (migrated) {
+    console.log("   Banco já migrado: schema.sql pulado.");
+  } else {
+    await client.query(fs.readFileSync("schema.sql", "utf-8"));
+    console.log("   Schema criado com sucesso!");
+  }
 
   // 2. Carregar JSONs
   console.log("2. Lendo arquivos JSON...");
