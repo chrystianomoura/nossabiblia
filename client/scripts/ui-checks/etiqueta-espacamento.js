@@ -13,13 +13,13 @@
 async page => {
   // TRAVA DE SEGURANÇA: estas verificações fazem entradas hostis e centenas de ações seguidas. Só rodam contra o
   // ambiente local: recusam outra página e, enquanto rodam, abortam qualquer requisição para fora de localhost
-  // (exceto as fontes do Google, que a própria página carrega).
+  //.
   const LOCAL = /^(localhost|127\.0\.0\.1)$/;
   const pageUrl = page.url() === 'about:blank' ? 'http://localhost' : page.url();
   if (!LOCAL.test(new URL(pageUrl).hostname)) throw new Error('Recusado: estas verificações só rodam contra localhost (a página aberta é ' + pageUrl + ').');
   await page.context().route('**/*', (route) => {
     const u = new URL(route.request().url());
-    return LOCAL.test(u.hostname) || /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname) || u.protocol === 'data:' || u.protocol === 'blob:' ? route.fallback() : route.abort();
+    return LOCAL.test(u.hostname) || u.protocol === 'data:' || u.protocol === 'blob:' ? route.fallback() : route.abort();
   });
 
   const out = []; const sleep = (ms) => page.waitForTimeout(ms);

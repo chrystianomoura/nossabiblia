@@ -9,13 +9,13 @@
 // ATENÇÃO: só roda contra localhost (trava no começo do script) e nunca guarda credenciais.
 async page => {
   // TRAVA DE SEGURANÇA: só roda contra o ambiente local; recusa outra página e, enquanto roda, aborta qualquer
-  // requisição para fora de localhost (exceto as fontes do Google, que a própria página carrega).
+  // requisição para fora de localhost.
   const LOCAL = /^(localhost|127\.0\.0\.1)$/;
   const pageUrl = page.url() === 'about:blank' ? 'http://localhost' : page.url();
   if (!LOCAL.test(new URL(pageUrl).hostname)) throw new Error('Recusado: estas verificações só rodam contra localhost (a página aberta é ' + pageUrl + ').');
   await page.context().route('**/*', (route) => {
     const u = new URL(route.request().url());
-    return LOCAL.test(u.hostname) || /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname) || u.protocol === 'data:' || u.protocol === 'blob:' ? route.fallback() : route.abort();
+    return LOCAL.test(u.hostname) || u.protocol === 'data:' || u.protocol === 'blob:' ? route.fallback() : route.abort();
   });
 
   const out = []; const problems = [];
@@ -131,7 +131,7 @@ async page => {
 
   // ---------- Tradução ----------
   await open('/ler/salmos/23?t=NAA');
-  await page.getByRole('radio', { name: 'NVT' }).click().catch(() => page.getByText('NVT', { exact: true }).click());
+  await page.getByText('NVT', { exact: true }).click();
   await sleep(1000);
   log(page.url().includes('t=NVT'), 'trocar para NVT muda o endereço');
 

@@ -12,7 +12,6 @@ const site = (process.env.SITE_URL ?? 'https://nossabiblia.party').replace(/\/+$
 const slugify = (name) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const books = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'NAA.json'), 'utf8'));
-const today = new Date().toISOString().slice(0, 10);
 
 const urls = [`${site}/`];
 for (const book of books) {
@@ -21,7 +20,7 @@ for (const book of books) {
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
+${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
 </urlset>
 `;
 fs.writeFileSync(path.join(here, '..', 'dist', 'sitemap.xml'), xml);

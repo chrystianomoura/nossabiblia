@@ -1,4 +1,4 @@
-// Gera dist/_headers (cabeçalhos de segurança do Cloudflare Pages) depois do build.
+// Gera dist/_headers (cabeçalhos de segurança do Cloudflare Workers (arquivos estáticos)) depois do build.
 // A política de conteúdo (CSP) só deixa rodar o próprio JavaScript do site e o script que aplica o tema antes da primeira pintura
 // (o <script> embutido do index.html), identificado pelo hash dele: se esse script mudar, o hash muda junto, sem ninguém lembrar.
 // A API permitida em `connect-src` vem de VITE_API_URL (a mesma variável que o código usa).
