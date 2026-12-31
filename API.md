@@ -11,8 +11,8 @@ Rotas de leitura e busca: `/api/books`, `/api/books/:book/chapters/:chapter` e `
   (por exemplo conta não verificada, `code: "conta_nao_verificada"`); 404; 409 conflito; 429 limite de tentativas.
 - **Sessão:** cookie opaco `__Host-nb_session` (`HttpOnly; Secure; SameSite=Lax; Path=/`, sem `Domain`), emitido pela API em
   `api.nossabiblia.party`. O navegador guarda só um código aleatório; o banco guarda o hash (`sessions.token_hash`). O cookie
-  vale 30 dias a partir do login (o banco renova a sessão no uso, no máximo uma vez por hora, mas o cookie não é reemitido: depois de 30 dias
-  a pessoa entra de novo). Nada de token em `localStorage`.
+  vale 30 dias a partir da última visita (o banco renova a sessão no uso, no máximo uma vez por hora, e o `GET /api/me` reenvia
+  o cookie). Nada de token em `localStorage`.
 - **CSRF:** `SameSite=Lax` mais conferência do cabeçalho `Origin` em toda requisição que altera dados (`POST`, `PUT`, `PATCH`,
   `DELETE`): precisa estar na lista `ALLOWED_ORIGINS`.
 - **Limites de tentativa** (429), por IP e por e-mail: cadastro, login, reenvio, recuperação de senha. Turnstile no cadastro e
@@ -31,7 +31,7 @@ Rotas de leitura e busca: `/api/books`, `/api/books/:book/chapters/:chapter` e `
 | `POST /api/auth/verify` | `token` → `200`, abre a sessão | Grava `verified_at` (data de abertura, 26). Token de uso único. |
 | `POST /api/auth/resend-verification` | → `204` | Exige sessão (o destinatário é sempre o e-mail da conta). O 1º reenvio é imediato; depois só 12 h depois do último envio (24): `429 reenvio_bloqueado` com `retry_after` e cabeçalho `Retry-After`. O link anterior deixa de valer. `409 conta_ja_verificada`. Estado em `users.verification_resends` (migração 004). Se o envio falhar (`502 email_nao_enviado`), o estado anterior é restaurado: o reenvio não é gasto e o link antigo continua valendo. **Implementada.** |
 | `POST /api/auth/login` | `email, password` → `200`, cookie | `401` genérico. Conta não verificada entra, com recursos bloqueados (23). |
-| `POST /api/auth/logout` | → `204` | Encerra esta sessão. |
+| `POST /api/auth/logout` | → `204` | Encerra esta sessão. Sem rede, a tela guarda o pedido e o refaz quando der. |
 | `POST /api/auth/forgot-password` | `email, turnstile` → `202` genérico | Sempre 202 com a mesma mensagem, exista a conta ou não (27): um único UPDATE roda nos dois casos e o e-mail sai em segundo plano, então nem a resposta nem o tempo revelam o cadastro. Uma conta recebe no máximo 1 e-mail a cada 15 min; o link vale 1 h e substitui o anterior. Se o envio falhar, o link é descartado e a conta pode tentar de novo na hora. **Implementada.** |
 | `POST /api/auth/reset-password` | `token, password, password_confirm` → `204` | Uso único; a senha é conferida antes de gastar o link (erro de digitação não o queima), recusa senha vazada, **encerra todas as sessões** da conta e limpa o cookie. `400 token_invalido`. **Implementada.** |
 | `GET /api/me` | → `{ first_name, last_name, email, is_verified, verified_at }` | Para o aviso fixo de conta não verificada (23). |

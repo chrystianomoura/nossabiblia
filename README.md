@@ -214,7 +214,7 @@ O script é idempotente (rodar de novo não encontra mais nada) e atualiza o ín
 
 | Comando | O que faz | Tempo |
 |---|---|---|
-| `npm test` | **257 testes**: regras da busca, referências, validação, cache, configuração de proxy, criptografia do backup e, contra o banco, o contrato da busca, dos filtros e do cache (só leitura) e a conta (abuso por HTTP, só na branch de teste). O CI roda os que não dependem do banco; o resto é pulado sem `DATABASE_URL` e `DATABASE_URL_TEST` | ~15 min completo |
+| `npm test` | **258 testes**: regras da busca, referências, validação, cache, configuração de proxy, criptografia do backup e, contra o banco, o contrato da busca, dos filtros e do cache (só leitura) e a conta (abuso por HTTP, só na branch de teste). O CI roda os que não dependem do banco; o resto é pulado sem `DATABASE_URL` e `DATABASE_URL_TEST` | ~15 min completo |
 | `npm --prefix client run test:e2e` | **Teste de fumaça da tela** (Playwright): o site compilado, servido com os cabeçalhos reais, num navegador de verdade e com a API simulada com os textos do `NAA.json`: 76 cenários em desktop e celular (leitura, busca, conta, marcações, progresso, posição de leitura, "Voltar", exclusão de conta, tema escuro, rolagem lateral e a política de conteúdo, inclusive que ela **bloqueia** script injetado). Roda no CI | ~25 s |
 | `npm run test:accuracy` | **Bateria de precisão da busca**: 15 camadas, cerca de 104 mil conferências contra um gabarito independente (inclui os filtros); só leitura | ~18 min |
 | `npm run test:accuracy:marks` | **Bateria de precisão das marcações**: 9 camadas (cobertura dos 31.115 versículos, releitura, lista, filtro por cor, trocas, entradas inválidas, isolamento entre contas, limite de 1.000 e pedidos simultâneos); escreve só na branch de teste da Neon (`DATABASE_URL_TEST`) e apaga o que criou. `MARKS_SCALE=0.05` roda uma amostra em ~10 min | ~1 h |
@@ -399,7 +399,8 @@ nossabiblia/
 │   │   ├── 002_papel_app.sql      # Permissões mínimas do papel do servidor (nb_app)
 │   │   ├── 003_papeis_rotinas.sql # Permissões mínimas do backup (só leitura) e da faxina (ler e apagar em 3 tabelas)
 │   │   ├── 004 a 007              # Contagem de reenvios da confirmação e ajustes do esquema
-│   │   └── 008_posicao_de_leitura.sql # Onde cada pessoa parou de ler
+│   │   ├── 008_posicao_de_leitura.sql # Onde cada pessoa parou de ler
+│   │   └── 009_tempo_maximo_por_consulta.sql # Teto de 15 s por consulta do servidor
 │   ├── scripts/
 │   │   ├── migrate.mjs            # Aplica as migrações (modo teste por padrão; --apply grava)
 │   │   ├── create-role.mjs        # Cria um papel de banco sem permissão (senha só no .env.local, nunca impressa)
@@ -527,7 +528,7 @@ Outros comandos úteis:
 ```bash
 npm run build:client          # Build de produção do frontend (client/dist)
 npm run clean:text            # Mostra o que a limpeza dos textos mudaria (com `-- --apply` grava; rode após qualquer seed)
-npm test                      # 257 testes (os que dependem do banco rodam só com DATABASE_URL e DATABASE_URL_TEST; o CI roda os que não dependem)
+npm test                      # 258 testes (os que dependem do banco rodam só com DATABASE_URL e DATABASE_URL_TEST; o CI roda os que não dependem)
 npm --prefix client run test:e2e   # teste de fumaça da tela (precisa do build antes: npm --prefix client run build)
 node server/scripts/migrate.mjs         # ensaia as migrações pendentes (tudo desfeito no fim); com --apply grava
 node server/scripts/cleanup.mjs         # mostra o que a faxina apagaria (com --apply apaga)
