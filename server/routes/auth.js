@@ -107,6 +107,8 @@ export default async function authRoutes(fastify) {
       const user = await authenticate(request.cookies?.[sessionCookieName()]);
       reply.header('Cache-Control', 'private, no-store');
       if (!user) return reply.code(401).send({ error: 'Você não está conectado.', code: 'sem_sessao' });
+      // Reenvia o cookie: o banco renova a sessão a cada uso, mas sem isto o navegador o descartaria 30 dias depois do login.
+      reply.header('Set-Cookie', serializeSessionCookie(request.cookies[sessionCookieName()]));
       return publicUser(user);
     } catch (err) {
       return fail(request, reply, err);
